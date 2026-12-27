@@ -304,27 +304,39 @@ elif st.session_state.page == "단어 관리":
 
     st.subheader("② 여러 단어 한꺼번에 등록")
 
-    st.info(
-        "한 줄에 영어 단어 | 한국어 뜻 형식으로 입력해 줘."
-    )
-
     with st.form("bulk_form"):
 
         bulk_exam = st.text_input(
             "시험 이름",
-            placeholder="예: 영어 1과",
-            key="bulk_exam"
+            placeholder="예: 영어 1과"
         )
 
-        bulk_text = st.text_area(
-            "단어 목록",
-            height=250,
-            placeholder="""abandon | 버리다, 포기하다
-achieve | 성취하다
-emphasize | 강조하다
-significant | 중요한, 상당한
-maintain | 유지하다""",
-            key="bulk_text"
+        col1, col2 = st.columns(2)
+
+        with col1:
+            bulk_english = st.text_area(
+                "영어 단어",
+                height=300,
+                placeholder="""abandon
+achieve
+emphasize
+significant
+maintain"""
+            )
+
+        with col2:
+            bulk_korean = st.text_area(
+                "한국어 뜻",
+                height=300,
+                placeholder="""버리다, 포기하다
+성취하다
+강조하다
+중요한, 상당한
+유지하다"""
+            )
+
+        st.caption(
+            "두 입력창의 같은 줄에 있는 단어와 뜻이 서로 연결돼."
         )
 
         bulk_submit = st.form_submit_button(
@@ -337,85 +349,89 @@ maintain | 유지하다""",
             if not bulk_exam.strip():
                 st.error("시험 이름을 입력해 줘.")
 
-            elif not bulk_text.strip():
-                st.error("단어 목록을 입력해 줘.")
+            elif not bulk_english.strip() or not bulk_korean.strip():
+                st.error("영어 단어와 한국어 뜻을 모두 입력해 줘.")
 
             else:
 
-                lines = bulk_text.splitlines()
+                english_list = bulk_english.splitlines()
+                korean_list = bulk_korean.splitlines()
 
-                new_words = []
-                errors = []
+                if len(english_list) != len(korean_list):
 
-                existing = {
-                    (
-                        w["exam_name"],
-                        w["english"].lower()
-                    )
-                    for w in st.session_state.words
-                }
-
-                for i, line in enumerate(lines, start=1):
-
-                    if not line.strip():
-                        continue
-
-                    if "|" not in line:
-                        errors.append(
-                            f"{i}번째 줄: | 기호가 없어."
-                        )
-                        continue
-
-                    eng, kor = line.split("|", 1)
-
-                    eng = eng.strip()
-                    kor = kor.strip()
-
-                    if not eng or not kor:
-                        errors.append(
-                            f"{i}번째 줄: 단어나 뜻이 비어 있어."
-                        )
-                        continue
-
-                    key = (bulk_exam.strip(), eng.lower())
-
-                    if key in existing:
-                        errors.append(
-                            f"{i}번째 줄: 중복 단어 ({eng})"
-                        )
-                        continue
-
-                    new_words.append({
-                        "id": str(uuid.uuid4()),
-                        "exam_name": bulk_exam.strip(),
-                        "english": eng,
-                        "korean": kor
-                    })
-
-                    existing.add(key)
-
-                if new_words:
-
-                    st.session_state.words.extend(new_words)
-
-                    save_data(
-                        WORDS_FILE,
-                        st.session_state.words
+                    st.error(
+                        "영어 단어와 한국어 뜻의 줄 수가 서로 달라."
                     )
 
-                    st.success(
-                        f"총 {len(new_words)}개의 단어를 등록했어!"
-                    )
+                else:
 
-                if errors:
+                    new_words = []
+                    errors = []
 
-                    for error in errors:
-                        st.warning(error)
+                    existing = {
+                        (
+                            w["exam_name"],
+                            w["english"].lower()
+                        )
+                        for w in st.session_state.words
+                    }
 
-                if new_words:
-                    st.rerun()
+                    for i, (eng, kor) in enumerate(
+                        zip(english_list, korean_list), start=1
+                    ):
 
-    st.divider()
+                        eng = eng.strip()
+                        kor = kor.strip()
+
+                        if not eng and not kor:
+                            continue
+
+                        if not eng or not kor:
+                            errors.append(
+                                f"{i}번째 줄: 영어 또는 한국어 뜻이 비어 있어."
+                            )
+                            continue
+
+                        key = (
+                            bulk_exam.strip(),
+                            eng.lower()
+                        )
+
+                        if key in existing:
+                            errors.append(
+                                f"{i}번째 줄: 중복 단어 ({eng})"
+                            )
+                            continue
+
+                        new_words.append({
+                            "id": str(uuid.uuid4()),
+                            "exam_name": bulk_exam.strip(),
+                            "english": eng,
+                            "korean": kor
+                        })
+
+                        existing.add(key)
+
+                    if new_words:
+
+                        st.session_state.words.extend(new_words)
+
+                        save_data(
+                            WORDS_FILE,
+                            st.session_state.words
+                        )
+
+                        st.success(
+                            f"총 {len(new_words)}개의 단어를 등록했어!"
+                        )
+
+                    if errors:
+
+                        for error in errors:
+                            st.warning(error)
+
+                    if new_words:
+                        st.rerun()
 
     # -----------------------------
     # 등록된 단어 관리
