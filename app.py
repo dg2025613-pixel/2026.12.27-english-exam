@@ -137,79 +137,80 @@ if page == "홈":
 # -----------------------------
 # 단어 관리
 # -----------------------------
-elif page == "단어 관리":
-
-    st.title("📚 단어 관리")
-
-    st.markdown("### 새로운 단어 등록")
-
-    with st.form("add_word_form", clear_on_submit=True):
-
-        english = st.text_input(
-            "영어 단어",
-            placeholder="예: abandon"
-        )
-
-        korean = st.text_input(
-            "한국어 뜻",
-            placeholder="예: 버리다, 포기하다"
-        )
-
-        submitted = st.form_submit_button(
-            "단어 등록",
-            use_container_width=True
-        )
-
-        if submitted:
-
-            if english.strip() and korean.strip():
-
-                new_word = {
-                    "id": str(uuid.uuid4()),
-                    "english": english.strip(),
-                    "korean": korean.strip()
-                }
-
-                st.session_state.words.append(new_word)
-                save_words()
-
-                st.success("단어가 등록되었어!")
-                st.rerun()
-
-            else:
-                st.warning("영어 단어와 뜻을 모두 입력해 줘.")
-
+```python
     st.divider()
 
-    st.markdown("### 등록된 단어 목록")
+    st.markdown("### 📝 여러 단어 한 번에 등록")
 
-    if st.session_state.words:
+    st.caption("영어 단어 | 한국어 뜻 형식으로 한 줄에 하나씩 입력해 줘.")
 
-        for index, word in enumerate(st.session_state.words):
+    bulk_text = st.text_area(
+        "단어 목록",
+        height=250,
+        placeholder="""abandon | 버리다, 포기하다
+achieve | 성취하다
+emphasize | 강조하다
+significant | 중요한, 상당한"""
+    )
 
-            col1, col2, col3 = st.columns([2, 2, 1])
+    if st.button("여러 단어 등록하기", use_container_width=True):
 
-            with col1:
-                st.write(f"**{word['english']}**")
+        lines = bulk_text.strip().splitlines()
 
-            with col2:
-                st.write(word["korean"])
+        new_words = []
+        errors = []
+        existing = {
+            word["english"].lower()
+            for word in st.session_state.words
+        }
 
-            with col3:
-                if st.button("삭제", key=f"delete_{word['id']}"):
+        for i, line in enumerate(lines, start=1):
 
-                    st.session_state.words = [
-                        w for w in st.session_state.words
-                        if w["id"] != word["id"]
-                    ]
+            if not line.strip():
+                continue
 
-                    save_words()
-                    st.rerun()
+            if "|" not in line:
+                errors.append(f"{i}번째 줄: 구분 기호 | 가 없어.")
+                continue
 
-    else:
-        st.info("아직 등록된 단어가 없어. 새로운 단어를 추가해 봐!")
+            english, korean = line.split("|", 1)
 
+            english = english.strip()
+            korean = korean.strip()
 
+            if not english or not korean:
+                errors.append(f"{i}번째 줄: 단어 또는 뜻이 비어 있어.")
+                continue
+
+            if english.lower() in existing:
+                errors.append(f"{i}번째 줄: 이미 등록된 단어야 ({english}).")
+                continue
+
+            new_words.append({
+                "id": str(uuid.uuid4()),
+                "english": english,
+                "korean": korean
+            })
+
+            existing.add(english.lower())
+
+        if new_words:
+
+            st.session_state.words.extend(new_words)
+            save_words()
+
+            st.success(f"총 {len(new_words)}개의 단어를 등록했어!")
+
+        if errors:
+            for error in errors:
+                st.warning(error)
+
+        if not new_words and not errors:
+            st.warning("등록할 단어를 입력해 줘.")
+
+        if new_words:
+            st.rerun()
+```
 # -----------------------------
 # 단어 시험
 # -----------------------------
