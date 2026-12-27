@@ -1,0 +1,4 @@
+vocabulary-test/
+├── app.py
+├── requirements.txt
+└── words.json
