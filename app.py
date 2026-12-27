@@ -1,4 +1,4 @@
-```python
+
 import streamlit as st
 import json
 import os
@@ -437,4 +437,4 @@ elif page == "오답 노트":
     else:
 
         st.info("아직 오답 단어가 없어!")
-```
+
